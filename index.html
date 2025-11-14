@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>妙麗歲數計算機</title>
+  <style>
+    :root{font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+    html,body{height:100%;margin:0}
+    body{
+      background-image: url('https://hackmd.io/_uploads/Hyc4usZlWe.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    /* 白底區塊，置於上層、靠右 */
+    .overlay{
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      background: #ffffff;
+      box-shadow: none;
+      border: none;
+      padding: 18px;
+      max-width: 360px;
+      z-index: 50;
+    }
+    .title{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size:1.2rem;
+      font-weight:600;
+    }
+    .title .dog{
+      font-size:1.6rem; /* 狗頭圖示 */
+      line-height:1;
+    }
+    /* 灰色圓角線方框，包住2,3,4,5 */
+    .card{
+      margin-top:12px;
+      padding:12px;
+      border-radius:10px;
+      border:1px solid #d0d0d0; /* 灰色線 */
+      background: rgba(245,245,245,0.7);
+    }
+    .row{margin-bottom:8px;font-size:0.98rem}
+    .label{display:block;margin-bottom:6px;color:#333}
+    input[type='text']{
+      width:100%;
+      padding:8px 10px;
+      border-radius:6px;
+      border:1px solid #ccc;
+      font-family:inherit;
+      font-size:0.95rem;
+      box-sizing:border-box;
+    }
+    button{
+      padding:8px 12px;
+      border-radius:8px;
+      border:none;
+      cursor:pointer;
+      font-size:0.95rem;
+      background:#1976d2;
+      color:#fff;
+    }
+    .result{font-weight:600}
+    .muted{color:#666;font-weight:500}
+  </style>
+</head>
+<body>
+  <div class="overlay" role="region" aria-label="妙麗歲數計算機區塊">
+    <div class="title"><span class="dog">🐶</span><span>妙麗歲數計算機</span></div>
+
+    <div class="card">
+      <div class="row">
+        <label class="label">狗狗的出生日期</label>
+        <input id="birth" type="text" inputmode="numeric" pattern="\\d{4}/\\d{2}/\\d{2}" placeholder="YYYY/MM/DD" />
+      </div>
+
+      <div class="row">
+        <button id="calc">開始計算</button>
+      </div>
+
+      <div class="row muted" id="yRow">妙麗現在大約 <span class="result" id="yVal">0</span> 歲狗年齡，</div>
+      <div class="row muted" id="zRow">換算成人類年齡大約是 <span class="result" id="zVal">0</span> 歲。</div>
+    </div>
+  </div>
+
+  <script>
+    // 取得現在時間 t，格式為 西元年/月/日
+    function pad(n){return n<10?('0'+n):n}
+    const now = new Date();
+    const t = now.getFullYear() + '/' + pad(now.getMonth()+1) + '/' + pad(now.getDate());
+
+    const birthInput = document.getElementById('birth');
+    const yVal = document.getElementById('yVal');
+    const zVal = document.getElementById('zVal');
+    const calcBtn = document.getElementById('calc');
+
+    // 初始資料：x = t, y = 0, z = 0
+    birthInput.value = t;
+    yVal.textContent = '0';
+    zVal.textContent = '0';
+
+    function parseYMD(str){
+      // 期望格式 YYYY/MM/DD
+      const parts = str.trim().split('/');
+      if(parts.length!==3) return null;
+      const y = parseInt(parts[0],10);
+      const m = parseInt(parts[1],10);
+      const d = parseInt(parts[2],10);
+      if(Number.isNaN(y)||Number.isNaN(m)||Number.isNaN(d)) return null;
+      // JS Date months 0-11
+      return new Date(y,m-1,d,12,0,0,0);
+    }
+
+    function compute(){
+      const xStr = birthInput.value.trim();
+      const xDate = parseYMD(xStr);
+      const tDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(),12,0,0,0);
+      if(!xDate){
+        alert('日期格式請為 YYYY/MM/DD');
+        return;
+      }
+
+      // if x > t then 不計算、顯示 y,z (初始為0)
+      if(xDate.getTime() > tDate.getTime()){
+        yVal.textContent = '0';
+        zVal.textContent = '0';
+        return;
+      }
+
+      const msPerYear = 365.2425 * 24 * 60 * 60 * 1000; // 平均年
+      const diff = tDate.getTime() - xDate.getTime();
+      const y = diff / msPerYear;
+      const yRounded = Math.round(y * 10) / 10; // 一位小數
+
+      // z = 16*ln(y)+31
+      let z = 0;
+      if(y > 0){
+        z = 16 * Math.log(y) + 31;
+        // 若 z 非數值 (例如 y<=0) 則設為0
+        if(!isFinite(z)) z = 0;
+        // round to one decimal if desired, but user didn't specify. Keep full? We'll round to one decimal for consistency.
+        z = Math.round(z * 10) / 10;
+      } else {
+        z = 0;
+      }
+
+      yVal.textContent = yRounded.toFixed(1);
+      zVal.textContent = z.toFixed(1);
+    }
+
+    calcBtn.addEventListener('click', compute);
+  </script>
+</body>
+</html>
